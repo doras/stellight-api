@@ -52,6 +52,10 @@ public class ScheduleService {
     @Transactional
     public Long save(ScheduleSaveRequestDto requestDto) {
 
+        if (requestDto.getStellarId() == null) {
+            throw new InvalidArgumentException("스텔라 id는 필수입니다.");
+        }
+
         // find Stellar entity with given stellar id
         // When not found, throw InvalidArgumentException not StellarNotFoundException
         // because this is not a method for finding stellar.

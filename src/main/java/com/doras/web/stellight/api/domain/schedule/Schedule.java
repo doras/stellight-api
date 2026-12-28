@@ -105,14 +105,15 @@ public class Schedule extends DeletedDateByEntity {
      * @param title Value for {@link #title}.
      * @param remark Value for {@link #remark}.
      * @throws InvalidArgumentException
-     *         when {@code isDayOff} or {@code startDateTimeUntil} is invalid. Nothing is changed then.
+     *         when a required value is missing, or {@code isDayOff} or {@code startDateTimeUntil} is invalid.
+     *         Nothing is changed then.
      */
     public void update(Boolean isFixedTime, Boolean isDayOff, LocalDateTime startDateTime,
                        LocalDateTime startDateTimeUntil, String title, String remark) {
         if (isDayOff == null) {
             isDayOff = !Boolean.TRUE.equals(isFixedTime) && Boolean.TRUE.equals(this.isDayOff);
         }
-        validate(isFixedTime, isDayOff, startDateTime, startDateTimeUntil);
+        validate(isFixedTime, isDayOff, startDateTime, startDateTimeUntil, title);
 
         this.isFixedTime = isFixedTime;
         this.isDayOff = isDayOff;
@@ -152,13 +153,14 @@ public class Schedule extends DeletedDateByEntity {
      *        Only allowed with a fixed time, later than {@code startDateTime} by at most {@link #MAX_START_WINDOW}.
      * @param title Value for {@link #title}.
      * @param remark Value for {@link #remark}.
-     * @throws InvalidArgumentException when {@code isDayOff} or {@code startDateTimeUntil} is invalid.
+     * @throws InvalidArgumentException
+     *         when a required value is missing, or {@code isDayOff} or {@code startDateTimeUntil} is invalid.
      */
     @Builder
     public Schedule(Stellar stellar, Boolean isFixedTime, Boolean isDayOff, LocalDateTime startDateTime,
                     LocalDateTime startDateTimeUntil, String title, String remark) {
         isDayOff = Boolean.TRUE.equals(isDayOff);
-        validate(isFixedTime, isDayOff, startDateTime, startDateTimeUntil);
+        validate(isFixedTime, isDayOff, startDateTime, startDateTimeUntil, title);
 
         this.stellar = stellar;
         this.isFixedTime = isFixedTime;
@@ -195,6 +197,7 @@ public class Schedule extends DeletedDateByEntity {
     /**
      * Validate the values of a schedule.
      * <ul>
+     *     <li>{@code isFixedTime}, {@code startDateTime} and {@code title} (not blank) are required.</li>
      *     <li>A day off has no fixed time.</li>
      *     <li>The expected start window is optional; when {@code startDateTimeUntil} is given, the time must be
      *     fixed, and it must be later than {@code startDateTime} by at most {@link #MAX_START_WINDOW}.</li>
@@ -203,20 +206,30 @@ public class Schedule extends DeletedDateByEntity {
      * @param isDayOff Whether the schedule is a day off or not. Not null.
      * @param startDateTime Beginning of the window.
      * @param startDateTimeUntil End of the window. Not validated when null.
+     * @param title Title of the schedule.
      * @throws InvalidArgumentException when the values are invalid.
      */
     private static void validate(Boolean isFixedTime, boolean isDayOff, LocalDateTime startDateTime,
-                                 LocalDateTime startDateTimeUntil) {
-        if (isDayOff && Boolean.TRUE.equals(isFixedTime)) {
+                                 LocalDateTime startDateTimeUntil, String title) {
+        if (isFixedTime == null) {
+            throw new InvalidArgumentException("시간 확정 여부는 필수입니다.");
+        }
+        if (startDateTime == null) {
+            throw new InvalidArgumentException("시작 시각은 필수입니다.");
+        }
+        if (title == null || title.isBlank()) {
+            throw new InvalidArgumentException("제목은 필수입니다.");
+        }
+        if (isDayOff && isFixedTime) {
             throw new InvalidArgumentException("휴방 일정은 시간 미정이어야 합니다.");
         }
         if (startDateTimeUntil == null) {
             return;
         }
-        if (!Boolean.TRUE.equals(isFixedTime)) {
+        if (!isFixedTime) {
             throw new InvalidArgumentException("시간 미정인 일정에는 예정 시각을 지정할 수 없습니다.");
         }
-        if (startDateTime == null || !startDateTimeUntil.isAfter(startDateTime)) {
+        if (!startDateTimeUntil.isAfter(startDateTime)) {
             throw new InvalidArgumentException("예정 시각은 시작 시각보다 늦어야 합니다.");
         }
         if (Duration.between(startDateTime, startDateTimeUntil).compareTo(MAX_START_WINDOW) > 0) {
