@@ -53,7 +53,7 @@ public class ScheduleService {
     public Long save(ScheduleSaveRequestDto requestDto) {
 
         if (requestDto.getStellarId() == null) {
-            throw new InvalidArgumentException("스텔라 id는 필수입니다.");
+            throw new InvalidArgumentException("스텔라는 필수입니다.");
         }
 
         // find Stellar entity with given stellar id

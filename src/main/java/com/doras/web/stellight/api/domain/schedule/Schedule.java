@@ -212,10 +212,10 @@ public class Schedule extends DeletedDateByEntity {
     private static void validate(Boolean isFixedTime, boolean isDayOff, LocalDateTime startDateTime,
                                  LocalDateTime startDateTimeUntil, String title) {
         if (isFixedTime == null) {
-            throw new InvalidArgumentException("시간 확정 여부는 필수입니다.");
+            throw new InvalidArgumentException("시간 미정 여부는 필수입니다.");
         }
         if (startDateTime == null) {
-            throw new InvalidArgumentException("시작 시각은 필수입니다.");
+            throw new InvalidArgumentException("방송 시작 일시는 필수입니다.");
         }
         if (title == null || title.isBlank()) {
             throw new InvalidArgumentException("제목은 필수입니다.");
@@ -230,11 +230,11 @@ public class Schedule extends DeletedDateByEntity {
             throw new InvalidArgumentException("시간 미정인 일정에는 예정 시각을 지정할 수 없습니다.");
         }
         if (!startDateTimeUntil.isAfter(startDateTime)) {
-            throw new InvalidArgumentException("예정 시각은 시작 시각보다 늦어야 합니다.");
+            throw new InvalidArgumentException("예정 시각은 방송 시작 일시보다 늦어야 합니다.");
         }
         if (Duration.between(startDateTime, startDateTimeUntil).compareTo(MAX_START_WINDOW) > 0) {
             throw new InvalidArgumentException(
-                    "예정 시각은 시작 시각으로부터 " + MAX_START_WINDOW.toHours() + "시간 이내여야 합니다.");
+                    "예정 시각은 방송 시작 일시로부터 " + MAX_START_WINDOW.toHours() + "시간 이내여야 합니다.");
         }
     }
 }
