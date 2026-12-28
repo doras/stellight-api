@@ -852,19 +852,30 @@ public class SchedulesControllerTest {
         long historyCountBefore = scheduleHistoryRepository.count();
 
         List<ScheduleSaveRequestDto> invalidSaveRequests = List.of(
+                // no stellarId
                 ScheduleSaveRequestDto.builder().isFixedTime(true).startDateTime(start).title("방송").build(),
+                // no isFixedTime
                 ScheduleSaveRequestDto.builder().stellarId(stellar.getId()).startDateTime(start).title("방송").build(),
+                // no startDateTime, time not fixed
                 ScheduleSaveRequestDto.builder().stellarId(stellar.getId()).isFixedTime(false).title("방송").build(),
+                // no startDateTime, time fixed
                 ScheduleSaveRequestDto.builder().stellarId(stellar.getId()).isFixedTime(true).title("방송").build(),
+                // no title
                 ScheduleSaveRequestDto.builder().stellarId(stellar.getId()).isFixedTime(true).startDateTime(start)
                         .build(),
+                // blank title
                 ScheduleSaveRequestDto.builder().stellarId(stellar.getId()).isFixedTime(true).startDateTime(start)
                         .title(" ").build());
         List<ScheduleUpdateRequestDto> invalidUpdateRequests = List.of(
+                // no isFixedTime
                 ScheduleUpdateRequestDto.builder().startDateTime(start).title("수정").build(),
+                // no startDateTime, time not fixed
                 ScheduleUpdateRequestDto.builder().isFixedTime(false).title("수정").build(),
+                // no startDateTime, time fixed
                 ScheduleUpdateRequestDto.builder().isFixedTime(true).title("수정").build(),
+                // no title
                 ScheduleUpdateRequestDto.builder().isFixedTime(true).startDateTime(start).build(),
+                // blank (empty) title
                 ScheduleUpdateRequestDto.builder().isFixedTime(true).startDateTime(start).title("").build());
 
         //when, then
