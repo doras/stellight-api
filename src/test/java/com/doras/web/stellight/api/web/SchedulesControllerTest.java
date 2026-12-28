@@ -25,6 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -827,6 +828,73 @@ public class SchedulesControllerTest {
         assertThat(scheduleRepository.count()).isEqualTo(countBefore);
         Schedule unchangedSchedule = scheduleRepository.findById(savedSchedule.getId()).orElseThrow();
         assertThat(unchangedSchedule.getIsDayOff()).isFalse();
+        assertThat(unchangedSchedule.getTitle()).isEqualTo("방송");
+    }
+
+    /**
+     * Test that a request missing a required field (or with a blank title) is rejected with 422, not 500,
+     * on both saving and updating, and that nothing is saved.
+     */
+    @Test
+    @WithMockUser(roles = "USER")
+    public void missingRequiredFields() throws Exception {
+        //given
+        Stellar stellar = saveStellar();
+        LocalDateTime start = LocalDateTime.of(2023, 2, 14, 19, 0);
+        Schedule savedSchedule = scheduleRepository.save(Schedule.builder()
+                .stellar(stellar)
+                .isFixedTime(true)
+                .startDateTime(start)
+                .title("방송")
+                .build());
+        String url = "http://localhost:" + port + "/api/v1/schedules";
+        long countBefore = scheduleRepository.count();
+        long historyCountBefore = scheduleHistoryRepository.count();
+
+        List<ScheduleSaveRequestDto> invalidSaveRequests = List.of(
+                // no stellarId
+                ScheduleSaveRequestDto.builder().isFixedTime(true).startDateTime(start).title("방송").build(),
+                // no isFixedTime
+                ScheduleSaveRequestDto.builder().stellarId(stellar.getId()).startDateTime(start).title("방송").build(),
+                // no startDateTime, time not fixed
+                ScheduleSaveRequestDto.builder().stellarId(stellar.getId()).isFixedTime(false).title("방송").build(),
+                // no startDateTime, time fixed
+                ScheduleSaveRequestDto.builder().stellarId(stellar.getId()).isFixedTime(true).title("방송").build(),
+                // no title
+                ScheduleSaveRequestDto.builder().stellarId(stellar.getId()).isFixedTime(true).startDateTime(start)
+                        .build(),
+                // blank title
+                ScheduleSaveRequestDto.builder().stellarId(stellar.getId()).isFixedTime(true).startDateTime(start)
+                        .title(" ").build());
+        List<ScheduleUpdateRequestDto> invalidUpdateRequests = List.of(
+                // no isFixedTime
+                ScheduleUpdateRequestDto.builder().startDateTime(start).title("수정").build(),
+                // no startDateTime, time not fixed
+                ScheduleUpdateRequestDto.builder().isFixedTime(false).title("수정").build(),
+                // no startDateTime, time fixed
+                ScheduleUpdateRequestDto.builder().isFixedTime(true).title("수정").build(),
+                // no title
+                ScheduleUpdateRequestDto.builder().isFixedTime(true).startDateTime(start).build(),
+                // blank (empty) title
+                ScheduleUpdateRequestDto.builder().isFixedTime(true).startDateTime(start).title("").build());
+
+        //when, then
+        for (ScheduleSaveRequestDto requestDto : invalidSaveRequests) {
+            mvc.perform(post(url)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper.writeValueAsString(requestDto)))
+                    .andExpect(status().isUnprocessableContent());
+        }
+        for (ScheduleUpdateRequestDto requestDto : invalidUpdateRequests) {
+            mvc.perform(put(url + "/" + savedSchedule.getId())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper.writeValueAsString(requestDto)))
+                    .andExpect(status().isUnprocessableContent());
+        }
+
+        assertThat(scheduleRepository.count()).isEqualTo(countBefore);
+        assertThat(scheduleHistoryRepository.count()).isEqualTo(historyCountBefore);
+        Schedule unchangedSchedule = scheduleRepository.findById(savedSchedule.getId()).orElseThrow();
         assertThat(unchangedSchedule.getTitle()).isEqualTo("방송");
     }
 
